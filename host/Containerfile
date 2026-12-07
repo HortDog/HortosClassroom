@@ -11,6 +11,7 @@ ARG FLEET_COUNT=20
 
 # Install Cockpit, mDNS, Greenboot health checks, firewalld, and hardware tools
 RUN dnf install -y \
+      cockpit-ws \
       cockpit-system \
       cockpit-podman \
       cockpit-networkmanager \

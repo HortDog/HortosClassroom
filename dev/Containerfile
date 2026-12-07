@@ -9,6 +9,7 @@ ENV RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 
 # Install Foxglove Bridge, CycloneDDS, colcon, and hardware CLI tools
 RUN apt-get update && apt-get install -y --no-install-recommends \
+      clangd \
       curl \
       git \
       sudo \
@@ -57,9 +58,10 @@ RUN printf '%s\n' \
 USER student
 WORKDIR /home/student/workspace
 
-# Pre-install core VS Code extensions outside the host-mounted data directory so entrypoint can seed them
+# Pre-install core VS Code extensions from Open VSX outside the host-mounted data directory
+# (ms-vscode.cpptools is not published on Open VSX; clangd provides open-source ARM64 C/C++ support)
 RUN code-server --extensions-dir /opt/code-server/extensions --install-extension ms-python.python \
-    && code-server --extensions-dir /opt/code-server/extensions --install-extension ms-vscode.cpptools
+    && code-server --extensions-dir /opt/code-server/extensions --install-extension llvm-vs-code-extensions.vscode-clangd
 
 COPY --chown=student:student --chmod=0755 entrypoint.sh /usr/local/bin/entrypoint.sh
 
