@@ -1,0 +1,167 @@
+name: Build Robotics Pi Images
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      ros_distro:
+        description: "ROS 2 distribution tag (e.g., lyrical or jazzy)"
+        required: false
+        default: "lyrical"
+        type: string
+      timezone:
+        description: "Container timezone (IANA format)"
+        required: false
+        default: "Australia/Brisbane"
+        type: string
+      fleet_prefix:
+        description: "Robot hostname prefix (e.g., robot-)"
+        required: false
+        default: "robot-"
+        type: string
+      fleet_count:
+        description: "Number of robots in classroom fleet"
+        required: false
+        default: "20"
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  lint:
+    name: Lint Scripts, Workflows, and Offline Docs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run ShellCheck on all shell scripts
+        run: |
+          shellcheck -S warning \
+            dev/entrypoint.sh \
+            host/files/etc/greenboot/check/required.d/10_robotics_host_check.sh \
+            host/files/usr/local/bin/provision-student \
+            host/files/usr/local/bin/reset-env \
+            scripts/flash-pi.sh \
+            scripts/bootstrap-fleet.sh
+
+      - name: Smoke-test script dry-run modes
+        run: |
+          ./scripts/flash-pi.sh --dry-run
+          ./scripts/bootstrap-fleet.sh --dry-run
+
+      - name: Validate workflow YAML syntax
+        run: |
+          python3 - <<'PYEOF'
+          import glob, yaml
+          for p in sorted(glob.glob(".github/workflows/*.yml")):
+              with open(p, "r", encoding="utf-8") as fh:
+                  yaml.safe_load(fh)
+              print(f"OK: {p}")
+          PYEOF
+
+      - name: Verify offline HTML doc invariants and JS syntax
+        run: |
+          python3 - <<'PYEOF'
+          import os, re, subprocess, sys, tempfile
+
+          with open("docs/index.html", "r", encoding="utf-8") as fh:
+              html = fh.read()
+
+          external_patterns = [
+              r"<script\b[^>]*\bsrc\s*=",
+              r"<link\b[^>]*\bhref\s*=",
+              r"@import\b",
+          ]
+          for pattern in external_patterns:
+              if re.search(pattern, html, re.I):
+                  sys.exit(f"ERROR: Disallowed external asset pattern matched in docs/index.html: {pattern}")
+
+          if "@media print" not in html:
+              sys.exit("ERROR: Missing @media print stylesheet in docs/index.html")
+
+          with open("host/Containerfile", "r", encoding="utf-8") as fh:
+              host_cf = fh.read()
+          if "docs/index.html /usr/share/doc/robotics-lab/index.html" not in host_cf:
+              sys.exit("ERROR: host/Containerfile does not copy docs/index.html to /usr/share/doc/robotics-lab/index.html")
+
+          scripts = re.findall(r"<script[^>]*>(.*?)</script>", html, re.S | re.I)
+          if not scripts:
+              sys.exit("ERROR: No inline <script> found in docs/index.html")
+
+          for js in scripts:
+              with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as tf:
+                  tf.write(js)
+                  tf_path = tf.name
+              try:
+                  subprocess.run(["node", "--check", tf_path], check=True)
+              finally:
+                  os.unlink(tf_path)
+
+          print("OK: docs/index.html offline invariants & JS syntax verified")
+          PYEOF
+
+  build-images:
+    name: Build & Push ARM64 Images (${{ matrix.name }})
+    needs: lint
+    runs-on: ubuntu-24.04-arm
+    env:
+      ROS_DISTRO: ${{ inputs.ros_distro || 'lyrical' }}
+      TIMEZONE: ${{ inputs.timezone || 'Australia/Brisbane' }}
+      FLEET_PREFIX: ${{ inputs.fleet_prefix || 'robot-' }}
+      FLEET_COUNT: ${{ inputs.fleet_count || '20' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: robotics-pi-host
+            context: .
+            file: ./host/Containerfile
+            tag: "45"
+          - name: robotics-dev
+            context: ./dev
+            file: ./dev/Containerfile
+            tag: "${{ inputs.ros_distro || 'lyrical' }}-arm64"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Compute lowercase owner for GHCR
+        id: meta
+        run: |
+          OWNER_LOWER=$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')
+          echo "owner=${OWNER_LOWER}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push OCI image
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ghcr.io/${{ steps.meta.outputs.owner }}/${{ matrix.name }}:${{ matrix.tag }}
+          build-args: |
+            ROS_DISTRO=${{ env.ROS_DISTRO }}
+            ${{ matrix.name == 'robotics-pi-host' && format('GITHUB_OWNER={0}', steps.meta.outputs.owner) || '' }}
+            ${{ matrix.name == 'robotics-pi-host' && format('TIMEZONE={0}', env.TIMEZONE) || '' }}
+            ${{ matrix.name == 'robotics-pi-host' && format('FLEET_PREFIX={0}', env.FLEET_PREFIX) || '' }}
+            ${{ matrix.name == 'robotics-pi-host' && format('FLEET_COUNT={0}', env.FLEET_COUNT) || '' }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}

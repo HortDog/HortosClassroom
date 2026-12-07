@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ "${EUID}" -ne 0 ]]; then
+  echo "ERROR: provision-student must be run as root (use sudo)." >&2
+  exit 1
+fi
+
+STUDENT_USER="${1:-student}"
+QUADLET_FILE="/usr/share/containers/systemd/users/robotics-dev.container"
+
+# Ensure robotics groups exist even if sysusers has not run yet
+systemd-sysusers /usr/lib/sysusers.d/robotics-groups.conf || true
+
+if ! id -u "${STUDENT_USER}" >/dev/null 2>&1; then
+  if ! getent passwd 1000 >/dev/null 2>&1; then
+    useradd -m -u 1000 -s /bin/bash "${STUDENT_USER}"
+  else
+    useradd -m -s /bin/bash "${STUDENT_USER}"
+  fi
+  echo "Created user '${STUDENT_USER}'."
+fi
+
+# Grant hardware bus groups
+usermod -aG dialout,i2c,spi,gpio "${STUDENT_USER}"
+
+STUDENT_UID="$(id -u "${STUDENT_USER}")"
+STUDENT_HOME="$(getent passwd "${STUDENT_USER}" | cut -d: -f6)"
+
+# Ensure persistent workspace and code-server directories (and parent .local dirs) exist with proper ownership
+install -d -m 0755 -o "${STUDENT_USER}" -g "${STUDENT_USER}" \
+  "${STUDENT_HOME}/workspace" \
+  "${STUDENT_HOME}/.local" \
+  "${STUDENT_HOME}/.local/share" \
+  "${STUDENT_HOME}/.local/share/code-server"
+
+# Enable linger so rootless Podman Quadlet starts at boot without interactive login
+loginctl enable-linger "${STUDENT_USER}"
+systemctl start "user@${STUDENT_UID}.service" || true
+
+# Wait briefly for systemd user manager runtime directory to come online
+RUNTIME_DIR="/run/user/${STUDENT_UID}"
+for _ in $(seq 1 15); do
+  if [[ -S "${RUNTIME_DIR}/bus" ]]; then
+    break
+  fi
+  sleep 1
+done
+
+if [[ ! -S "${RUNTIME_DIR}/bus" ]]; then
+  echo "ERROR: User systemd D-Bus socket '${RUNTIME_DIR}/bus' did not become available." >&2
+  exit 1
+fi
+
+# Extract Quadlet image reference and pre-pull as the student user
+IMAGE_REF="$(awk -F= '/^Image=/{print $2; exit}' "${QUADLET_FILE}")"
+if [[ -n "${IMAGE_REF}" ]]; then
+  echo "Pre-pulling ${IMAGE_REF} as ${STUDENT_USER}..."
+  runuser -u "${STUDENT_USER}" -- env \
+    XDG_RUNTIME_DIR="${RUNTIME_DIR}" \
+    podman pull "${IMAGE_REF}"
+fi
+
+# Reload user systemd daemon and start the Quadlet service
+echo "Starting robotics-dev.service for ${STUDENT_USER}..."
+runuser -u "${STUDENT_USER}" -- env \
+  XDG_RUNTIME_DIR="${RUNTIME_DIR}" \
+  DBUS_SESSION_BUS_ADDRESS="unix:path=${RUNTIME_DIR}/bus" \
+  systemctl --user daemon-reload
+
+runuser -u "${STUDENT_USER}" -- env \
+  XDG_RUNTIME_DIR="${RUNTIME_DIR}" \
+  DBUS_SESSION_BUS_ADDRESS="unix:path=${RUNTIME_DIR}/bus" \
+  systemctl --user restart robotics-dev.service
+
+echo "Provisioning complete for '${STUDENT_USER}'."

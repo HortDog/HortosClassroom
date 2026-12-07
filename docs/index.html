@@ -1,0 +1,1721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Robotics Lab Guide — Fedora 45 Immutable Pi Fleet</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface-alt: #f0f3f7;
+      --border: #d0d7de;
+      --border-strong: #afb8c1;
+      --text: #1f2328;
+      --text-muted: #59636e;
+      --code-bg: #161b22;
+      --code-text: #e6edf3;
+      --code-border: #30363d;
+      --primary: #0969da;
+      --primary-hover: #0550ae;
+      --primary-soft: #ddf4ff;
+      --purple: #8250df;
+      --purple-soft: #fbefff;
+      --green: #1a7f37;
+      --green-soft: #dafbe1;
+      --amber: #9a6700;
+      --amber-soft: #fff8c5;
+      --red: #cf222e;
+      --red-soft: #ffebe9;
+      --shadow: 0 1px 3px rgba(31, 35, 40, 0.08), 0 1px 2px rgba(31, 35, 40, 0.04);
+      --radius: 10px;
+      --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0d1117;
+        --surface: #161b22;
+        --surface-alt: #1f2630;
+        --border: #30363d;
+        --border-strong: #484f58;
+        --text: #e6edf3;
+        --text-muted: #8b949e;
+        --code-bg: #0a0d12;
+        --code-text: #e6edf3;
+        --code-border: #30363d;
+        --primary: #4493f8;
+        --primary-hover: #6cb0ff;
+        --primary-soft: rgba(56, 139, 253, 0.16);
+        --purple: #b392f0;
+        --purple-soft: rgba(163, 113, 247, 0.16);
+        --green: #3fb950;
+        --green-soft: rgba(46, 160, 67, 0.16);
+        --amber: #d29922;
+        --amber-soft: rgba(187, 128, 9, 0.18);
+        --red: #f85149;
+        --red-soft: rgba(248, 81, 73, 0.16);
+        --shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-alt: #1f2630;
+      --border: #30363d;
+      --border-strong: #484f58;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --code-bg: #0a0d12;
+      --code-text: #e6edf3;
+      --code-border: #30363d;
+      --primary: #4493f8;
+      --primary-hover: #6cb0ff;
+      --primary-soft: rgba(56, 139, 253, 0.16);
+      --purple: #b392f0;
+      --purple-soft: rgba(163, 113, 247, 0.16);
+      --green: #3fb950;
+      --green-soft: rgba(46, 160, 67, 0.16);
+      --amber: #d29922;
+      --amber-soft: rgba(187, 128, 9, 0.18);
+      --red: #f85149;
+      --red-soft: rgba(248, 81, 73, 0.16);
+      --shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    code, pre {
+      font-family: var(--font-mono);
+    }
+
+    p code, li code, td code, summary code {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 0.12em 0.4em;
+      font-size: 0.88em;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .topbar-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0.7rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.02rem;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .robot-picker {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 0.25rem 0.45rem;
+    }
+
+    .robot-picker label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding-left: 0.2rem;
+    }
+
+    .robot-picker-prefix {
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .robot-picker select {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.22rem 0.4rem;
+      cursor: pointer;
+    }
+
+    .step-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      width: 26px;
+      height: 26px;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .step-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.2rem;
+      gap: 0.2rem;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.38rem 0.65rem;
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    main {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 3.5rem;
+    }
+
+    .view-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+      padding-bottom: 0.9rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .view-banner h2 {
+      margin: 0;
+      font-size: 1.55rem;
+      letter-spacing: -0.02em;
+    }
+
+    .view-banner p {
+      margin: 0.25rem 0 0;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .robot-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+      border-radius: 999px;
+      padding: 0.3rem 0.85rem;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .robot-pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    .section {
+      margin-top: 2rem;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      margin: 0 0 0.85rem;
+      font-size: 1.18rem;
+      letter-spacing: -0.01em;
+    }
+
+    .section-title svg {
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--primary);
+      border-radius: var(--radius);
+      padding: 1.05rem;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .card.accent-purple { border-top-color: var(--purple); }
+    .card.accent-green { border-top-color: var(--green); }
+    .card.accent-amber { border-top-color: var(--amber); }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.15rem 0.45rem;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      flex: 1;
+    }
+
+    .endpoint-box {
+      background: var(--code-bg);
+      color: var(--code-text);
+      border: 1px solid var(--code-border);
+      border-radius: 7px;
+      padding: 0.5rem 0.65rem;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      word-break: break-all;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      border-radius: 7px;
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.42rem 0.78rem;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      text-decoration: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .btn:hover {
+      text-decoration: none;
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+      color: #ffffff;
+    }
+
+    .btn-copy.copied {
+      background: var(--green-soft);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .code-wrap {
+      position: relative;
+      background: var(--code-bg);
+      border: 1px solid var(--code-border);
+      border-radius: 8px;
+      margin: 0.55rem 0 0.85rem;
+      overflow: hidden;
+    }
+
+    .code-wrap pre {
+      margin: 0;
+      padding: 0.8rem 4.8rem 0.8rem 0.95rem;
+      color: var(--code-text);
+      font-size: 0.84rem;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+
+    .code-wrap .copy-float {
+      position: absolute;
+      top: 0.48rem;
+      right: 0.48rem;
+      background: rgba(255, 255, 255, 0.08);
+      color: #e6edf3;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 6px;
+      font-family: var(--font-sans);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 0.25rem 0.55rem;
+      cursor: pointer;
+    }
+
+    .code-wrap .copy-float:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .code-wrap .copy-float.copied {
+      background: #1a7f37;
+      border-color: #3fb950;
+      color: #ffffff;
+    }
+
+    .callout {
+      border-radius: var(--radius);
+      padding: 0.95rem 1.1rem;
+      border: 1px solid var(--border);
+      border-left-width: 4px;
+      background: var(--surface);
+      margin: 0.9rem 0;
+    }
+
+    .callout-title {
+      font-weight: 700;
+      font-size: 0.94rem;
+      margin: 0 0 0.3rem;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .callout p {
+      margin: 0.25rem 0 0;
+      font-size: 0.9rem;
+    }
+
+    .callout.info {
+      border-left-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .callout.success {
+      border-left-color: var(--green);
+      background: var(--green-soft);
+    }
+
+    .callout.warning {
+      border-left-color: var(--amber);
+      background: var(--amber-soft);
+    }
+
+    .callout.danger {
+      border-left-color: var(--red);
+      background: var(--red-soft);
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.25rem;
+      box-shadow: var(--shadow);
+    }
+
+    .checklist {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .check-item:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .check-item input[type="checkbox"] {
+      margin-top: 0.25rem;
+      width: 18px;
+      height: 18px;
+      accent-color: var(--green);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .check-item-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .check-item-body strong {
+      display: block;
+      font-size: 0.95rem;
+    }
+
+    .check-item-body p {
+      margin: 0.2rem 0 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.7rem 0.9rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-weight: 700;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .faq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    details.faq {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    details.faq summary {
+      padding: 0.85rem 1.05rem;
+      font-weight: 600;
+      font-size: 0.94rem;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    details.faq summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.faq summary::after {
+      content: "+";
+      font-family: var(--font-mono);
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    details.faq[open] summary {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    details.faq[open] summary::after {
+      content: "-";
+    }
+
+    .faq-body {
+      padding: 0.85rem 1.05rem;
+      font-size: 0.9rem;
+    }
+
+    .faq-body p {
+      margin: 0 0 0.55rem;
+    }
+
+    .faq-body p:last-child {
+      margin-bottom: 0;
+    }
+
+    .diagram-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      box-shadow: var(--shadow);
+      overflow-x: auto;
+    }
+
+    .arch-svg {
+      width: 100%;
+      min-width: 680px;
+      height: auto;
+      display: block;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1rem;
+    }
+
+    .step-list {
+      margin: 0.35rem 0 0;
+      padding-left: 1.25rem;
+      font-size: 0.9rem;
+    }
+
+    .step-list li {
+      margin-bottom: 0.45rem;
+    }
+
+    footer {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 1.25rem;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    @media print {
+      @page {
+        margin: 12mm;
+        size: auto;
+      }
+
+      :root,
+      :root[data-theme="dark"] {
+        --bg: #ffffff;
+        --surface: #ffffff;
+        --surface-alt: #f4f6f8;
+        --border: #c5ccd3;
+        --text: #111111;
+        --text-muted: #444444;
+        --code-bg: #f4f6f8;
+        --code-text: #111111;
+        --code-border: #c5ccd3;
+        --primary: #0969da;
+        --primary-soft: #eef6ff;
+        --green: #1a7f37;
+        --green-soft: #eefaf0;
+        --amber: #8a5a00;
+        --amber-soft: #fff9e6;
+      }
+
+      body {
+        background: #ffffff;
+        color: #111111;
+        font-size: 9.5pt;
+        line-height: 1.4;
+      }
+
+      .topbar,
+      .tabs,
+      .icon-btn,
+      .btn,
+      .copy-float,
+      #instructor-view,
+      footer .no-print {
+        display: none !important;
+      }
+
+      #student-view {
+        display: block !important;
+        content-visibility: visible !important;
+      }
+
+      main {
+        padding: 0;
+        max-width: 100%;
+      }
+
+      .view-banner {
+        margin-bottom: 0.7rem;
+        padding-bottom: 0.45rem;
+      }
+
+      .view-banner h2 {
+        font-size: 15pt;
+      }
+
+      .section {
+        margin-top: 0.9rem;
+        break-inside: avoid;
+      }
+
+      .cards-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.55rem;
+      }
+
+      .card, .panel, .callout, .table-wrap, details.faq {
+        box-shadow: none;
+        break-inside: avoid;
+      }
+
+      .card {
+        padding: 0.6rem;
+      }
+
+      .code-wrap pre {
+        padding: 0.45rem 0.6rem;
+        font-size: 8.2pt;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+
+      details.faq summary::after {
+        display: none;
+      }
+
+      footer {
+        padding: 0.6rem 0 0;
+        font-size: 8pt;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" role="banner">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="8" width="16" height="12" rx="2"></rect>
+            <path d="M12 8V4"></path>
+            <circle cx="12" cy="3" r="1.5"></circle>
+            <circle cx="9" cy="14" r="1.2" fill="currentColor"></circle>
+            <circle cx="15" cy="14" r="1.2" fill="currentColor"></circle>
+            <path d="M2 14h2M20 14h2"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>Robotics Pi Fleet Guide</h1>
+          <span class="brand-sub">Fedora 45 Immutable Host · ROS 2 · Podman</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="robot-picker" aria-label="Select your assigned robot number">
+          <label for="robot-select">Robot</label>
+          <button type="button" class="step-btn" id="robot-prev" aria-label="Previous robot">&minus;</button>
+          <span class="robot-picker-prefix" id="prefix-label">robot-</span>
+          <select id="robot-select" aria-label="Robot ID number"></select>
+          <button type="button" class="step-btn" id="robot-next" aria-label="Next robot">+</button>
+        </div>
+
+        <nav class="tabs" role="tablist" aria-label="Guide audience view">
+          <button type="button" class="tab-btn" role="tab" id="tab-student" aria-controls="student-view" aria-selected="true">Student Quick-Start</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-instructor" aria-controls="instructor-view" aria-selected="false">Instructor Fleet Guide</button>
+        </nav>
+
+        <button type="button" class="icon-btn" id="print-btn" title="Print Student Quick-Start Handout">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+          </svg>
+          <span>Print Handout</span>
+        </button>
+
+        <button type="button" class="icon-btn" id="theme-btn" aria-label="Toggle light or dark theme" title="Toggle theme">
+          <svg id="theme-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section id="student-view" role="tabpanel" aria-labelledby="tab-student">
+      <div class="view-banner">
+        <div>
+          <h2>Student Quick-Start</h2>
+          <p>Select your bench robot number in the top bar to update every link and command below.</p>
+        </div>
+        <div class="robot-pill" aria-live="polite">
+          <span class="robot-pill-dot" aria-hidden="true"></span>
+          <span data-template="{{HOST}}">robot-01.local</span>
+        </div>
+      </div>
+
+      <section class="section" aria-labelledby="sec-dashboard">
+        <h3 class="section-title" id="sec-dashboard">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+          </svg>
+          Your Robot's Dashboard
+        </h3>
+
+        <div class="cards-grid">
+          <article class="card">
+            <div class="card-head">
+              <h4 class="card-title">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="16 18 22 12 16 6"></polyline>
+                  <polyline points="8 6 2 12 8 18"></polyline>
+                </svg>
+                Code &amp; Terminal
+              </h4>
+              <span class="badge">:8080</span>
+            </div>
+            <p>Browser-based VS Code (<code>code-server</code>) inside your ROS 2 container. Write Python/C++, build with <code>colcon</code>, and run nodes from the integrated terminal.</p>
+            <div class="endpoint-box" id="ep-code" data-template="http://{{HOST}}:8080">http://robot-01.local:8080</div>
+            <div class="card-actions">
+              <a class="btn btn-primary" target="_blank" rel="noopener noreferrer" data-href-template="http://{{HOST}}:8080" href="http://robot-01.local:8080">Open IDE</a>
+              <button type="button" class="btn btn-copy" data-copy-target="#ep-code">Copy URL</button>
+            </div>
+          </article>
+
+          <article class="card accent-purple">
+            <div class="card-head">
+              <h4 class="card-title">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                  <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                  <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                </svg>
+                Telemetry &amp; 3D View
+              </h4>
+              <span class="badge">:8765</span>
+            </div>
+            <p>Open <strong>Foxglove</strong> (or <strong>Lichtblick</strong>) on your laptop, choose <em>Open connection &rarr; Foxglove WebSocket</em>, and paste the address below to stream live topics and 3D TF trees.</p>
+            <div class="endpoint-box" id="ep-foxglove" data-template="ws://{{HOST}}:8765">ws://robot-01.local:8765</div>
+            <div class="card-actions">
+              <button type="button" class="btn btn-primary btn-copy" data-copy-target="#ep-foxglove">Copy WebSocket URL</button>
+            </div>
+          </article>
+
+          <article class="card accent-green">
+            <div class="card-head">
+              <h4 class="card-title">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+                </svg>
+                System Health (Cockpit)
+              </h4>
+              <span class="badge">:9090</span>
+            </div>
+            <p>Sign in with the <code>student</code> account to check CPU/RAM graphs, Wi-Fi status, USB kernel logs (<code>dmesg</code>), and restart your Podman container.</p>
+            <div class="endpoint-box" id="ep-cockpit" data-template="https://{{HOST}}:9090">https://robot-01.local:9090</div>
+            <div class="card-actions">
+              <a class="btn btn-primary" target="_blank" rel="noopener noreferrer" data-href-template="https://{{HOST}}:9090" href="https://robot-01.local:9090">Open Cockpit</a>
+              <button type="button" class="btn btn-copy" data-copy-target="#ep-cockpit">Copy URL</button>
+            </div>
+          </article>
+
+          <article class="card accent-amber">
+            <div class="card-head">
+              <h4 class="card-title">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="4 17 10 11 4 5"></polyline>
+                  <line x1="12" y1="19" x2="20" y2="19"></line>
+                </svg>
+                Direct Shell (SSH)
+              </h4>
+              <span class="badge">:22</span>
+            </div>
+            <p>Connect directly to the Fedora host shell to run <code>reset-env</code>, check network status, or attach to the container from your own terminal.</p>
+            <div class="endpoint-box" id="ep-ssh" data-template="ssh student@{{HOST}}">ssh student@robot-01.local</div>
+            <div class="card-actions">
+              <button type="button" class="btn btn-copy" data-copy-target="#ep-ssh">Copy SSH Command</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="sec-checklist">
+        <h3 class="section-title" id="sec-checklist">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 11l3 3L22 4"></path>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+          </svg>
+          5-Minute First Lab Checklist
+        </h3>
+
+        <div class="panel">
+          <ul class="checklist">
+            <li class="check-item">
+              <input type="checkbox" id="chk-1">
+              <div class="check-item-body">
+                <strong>1. Power on your Raspberry Pi and wait ~45 seconds</strong>
+                <p>Connect your laptop to the classroom lab Wi-Fi network. Once booted, <code data-template="{{HOST}}">robot-01.local</code> will advertise itself via mDNS and start <code>robotics-dev</code> automatically.</p>
+              </div>
+            </li>
+
+            <li class="check-item">
+              <input type="checkbox" id="chk-2">
+              <div class="check-item-body">
+                <strong>2. Open <code>code-server</code> and launch an integrated terminal</strong>
+                <p>Visit <a target="_blank" rel="noopener noreferrer" data-href-template="http://{{HOST}}:8080" data-template="http://{{HOST}}:8080" href="http://robot-01.local:8080">http://robot-01.local:8080</a> and press <code>Ctrl + `</code> (backtick) to open a bash shell. ROS 2 is already sourced automatically.</p>
+              </div>
+            </li>
+
+            <li class="check-item">
+              <input type="checkbox" id="chk-3">
+              <div class="check-item-body">
+                <strong>3. Run a ROS 2 sanity check</strong>
+                <p>Verify the ROS 2 graph is alive and publish a quick test message:</p>
+                <div class="code-wrap">
+                  <button type="button" class="copy-float">Copy</button>
+                  <pre><code>ros2 topic list
+ros2 topic pub -r 2 /lab_ping std_msgs/msg/String "{data: 'hello from robot'}"</code></pre>
+                </div>
+              </div>
+            </li>
+
+            <li class="check-item">
+              <input type="checkbox" id="chk-4">
+              <div class="check-item-body">
+                <strong>4. Verify live telemetry in Foxglove / Lichtblick</strong>
+                <p>Open Foxglove on your laptop, click <strong>Open connection &rarr; Foxglove WebSocket</strong>, and enter <code data-template="ws://{{HOST}}:8765">ws://robot-01.local:8765</code>. Add a <em>Raw Messages</em> panel and subscribe to <code>/lab_ping</code>.</p>
+              </div>
+            </li>
+
+            <li class="check-item">
+              <input type="checkbox" id="chk-5">
+              <div class="check-item-body">
+                <strong>5. Save all code and packages inside <code>~/workspace</code></strong>
+                <p>Everything inside <code>~/workspace</code> is stored persistently on the Pi's disk and survives reboots and resets. System-wide packages you install manually with <code>apt</code> or <code>pip</code> inside the container are <strong>ephemeral</strong> and reset whenever the container is recreated.</p>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="sec-hardware">
+        <h3 class="section-title" id="sec-hardware">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+            <rect x="9" y="9" width="6" height="6"></rect>
+            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
+          </svg>
+          Connecting Hardware (USB Microcontrollers, I2C, GPIO)
+        </h3>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Bus / Device</th>
+                <th>Device Node</th>
+                <th>Quick Check (in <code>code-server</code> terminal)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>USB-Serial</strong> (ESP32, Arduino, RP2040, LiDAR)</td>
+                <td><code>/dev/ttyUSB0</code>, <code>/dev/ttyACM0</code></td>
+                <td>
+                  <div class="code-wrap" style="margin:0;">
+                    <button type="button" class="copy-float">Copy</button>
+                    <pre><code>ls -l /dev/ttyUSB* /dev/ttyACM*</code></pre>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>I2C Bus</strong> (IMUs, OLEDs, distance sensors)</td>
+                <td><code>/dev/i2c-1</code></td>
+                <td>
+                  <div class="code-wrap" style="margin:0;">
+                    <button type="button" class="copy-float">Copy</button>
+                    <pre><code>i2cdetect -y 1</code></pre>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>GPIO &amp; SPI</strong> (switches, encoders, motor drivers)</td>
+                <td><code>/dev/gpiochip0</code>, <code>/dev/spidev0.0</code></td>
+                <td>
+                  <div class="code-wrap" style="margin:0;">
+                    <button type="button" class="copy-float">Copy</button>
+                    <pre><code>ls -l /dev/gpiochip* /dev/spidev*</code></pre>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout warning">
+          <div class="callout-title">Hot-Plugging a USB Microcontroller After Boot?</div>
+          <p>Podman maps optional devices (<code>/dev/ttyUSB0</code>, <code>/dev/ttyACM0</code>) when the container starts. If you plug in a microcontroller <em>after</em> powering on the Pi and it does not appear inside your container, SSH to the host (or open Cockpit's Terminal tab) and run <code>reset-env</code> to re-bind the device cleanly.</p>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="sec-recovery">
+        <h3 class="section-title" id="sec-recovery">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+          </svg>
+          Self-Service Recovery (<code>reset-env</code>)
+        </h3>
+
+        <div class="callout success">
+          <div class="callout-title">Your Code Is Safe: <code>~/workspace</code> Is Never Deleted by <code>reset-env</code></div>
+          <p><code>reset-env</code> only tears down and recreates the <code>robotics-dev</code> container image layer. Your files in <code>~/workspace</code> and VS Code settings remain completely intact.</p>
+        </div>
+
+        <div class="panel">
+          <p style="margin-top:0;">Run <code>reset-env</code> from the <strong>host shell</strong> (via SSH or Cockpit &rarr; Terminal, no <code>sudo</code> needed) whenever you hit broken <code>pip</code> dependencies, a frozen IDE, or a newly plugged-in USB serial board:</p>
+          <div class="code-wrap">
+            <button type="button" class="copy-float">Copy</button>
+            <pre><code data-template="ssh student@{{HOST}} reset-env">ssh student@robot-01.local reset-env</code></pre>
+          </div>
+          <p style="margin-bottom:0; font-size:0.88rem; color:var(--text-muted);">If your instructor announces a newly published container image mid-semester, add <code>--pull</code> to fetch the latest version before restarting: <code>reset-env --pull</code>.</p>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="sec-faq">
+        <h3 class="section-title" id="sec-faq">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          Troubleshooting
+        </h3>
+
+        <div class="faq-list">
+          <details class="faq">
+            <summary><span data-template="{{HOST}}">robot-01.local</span> won't load in my browser</summary>
+            <div class="faq-body">
+              <p>1. Confirm your laptop is connected to the <strong>classroom robotics Wi-Fi SSID</strong> (not campus guest Wi-Fi or cellular tethering) and that the Pi has had at least 45 seconds to boot.</p>
+              <p>2. Test mDNS name resolution from your laptop terminal:</p>
+              <div class="code-wrap">
+                <button type="button" class="copy-float">Copy</button>
+                <pre><code data-template="ping -c 3 {{HOST}}">ping -c 3 robot-01.local</code></pre>
+              </div>
+              <p>3. On restricted networks or older Windows setups without mDNS/Bonjour support, replace <code data-template="{{HOST}}">robot-01.local</code> with the Pi's IP address listed on the lab sheet or router dashboard.</p>
+            </div>
+          </details>
+
+          <details class="faq">
+            <summary>Browser shows a security warning on port <code>9090</code> (Cockpit)</summary>
+            <div class="faq-body">
+              <p>This is expected on a local classroom LAN. Cockpit generates a self-signed TLS certificate on each Raspberry Pi. Click <strong>Advanced &rarr; Proceed to <span data-template="{{HOST}}">robot-01.local</span></strong> to reach the login screen.</p>
+            </div>
+          </details>
+
+          <details class="faq">
+            <summary>My robot isn't seeing another group's ROS 2 topics</summary>
+            <div class="faq-body">
+              <p>This is intentional. Each Pi runs with <code>ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST</code> and CycloneDDS so 20 robots on the same Wi-Fi network never cross-talk or accidentally drive another group's motors. Because <code>foxglove_bridge</code> runs inside the same container, your laptop still receives all telemetry remotely over WebSocket at <code data-template="ws://{{HOST}}:8765">ws://robot-01.local:8765</code>.</p>
+            </div>
+          </details>
+
+          <details class="faq">
+            <summary>My ROS 2 code changes didn't take effect</summary>
+            <div class="faq-body">
+              <p>After editing Python or C++ packages inside <code>~/workspace</code>, rebuild your workspace and source the updated overlay before launching your node:</p>
+              <div class="code-wrap">
+                <button type="button" class="copy-float">Copy</button>
+                <pre><code>cd ~/workspace &amp;&amp; colcon build --symlink-install
+source ~/workspace/install/setup.bash</code></pre>
+              </div>
+            </div>
+          </details>
+        </div>
+      </section>
+    </section>
+
+    <section id="instructor-view" role="tabpanel" aria-labelledby="tab-instructor" hidden="until-found">
+      <div class="view-banner">
+        <div>
+          <h2>Instructor Fleet Guide</h2>
+          <p>GitOps provisioning, mid-semester OCI updates, and Greenboot recovery for the Raspberry Pi fleet.</p>
+        </div>
+        <div class="robot-pill">
+          <span class="robot-pill-dot" aria-hidden="true"></span>
+          <span>Target: <span data-template="{{HOSTNAME}}">robot-01</span></span>
+        </div>
+      </div>
+
+      <section class="section" aria-labelledby="sec-arch">
+        <h3 class="section-title" id="sec-arch">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+            <polyline points="2 17 12 22 22 17"></polyline>
+            <polyline points="2 12 12 17 22 12"></polyline>
+          </svg>
+          Architecture Overview
+        </h3>
+
+        <div class="diagram-wrap">
+          <svg class="arch-svg" viewBox="0 0 840 462" role="img" aria-labelledby="arch-svg-title arch-svg-desc" xmlns="http://www.w3.org/2000/svg">
+            <title id="arch-svg-title">Immutable Fedora 45 Robotics Pi Fleet Architecture</title>
+            <desc id="arch-svg-desc">Three-layer stack showing Student Laptop connecting over LAN ports 8080, 8765, 9090, and 22 to an immutable Fedora 45 bootc host running Greenboot, Cockpit, Avahi, udev, and a rootless Podman Quadlet containing Ubuntu, ROS 2, Foxglove Bridge, and code-server, backed by persistent workspace storage and hardware device passthrough.</desc>
+
+            <defs>
+              <marker id="arrow-down" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-muted)" />
+              </marker>
+            </defs>
+
+            <rect x="130" y="12" width="580" height="62" rx="10" fill="var(--primary-soft)" stroke="var(--primary)" stroke-width="1.8" />
+            <text x="420" y="37" text-anchor="middle" font-family="var(--font-sans)" font-size="14" font-weight="700" fill="var(--text)">Student Laptop / Lab Workstation</text>
+            <text x="420" y="57" text-anchor="middle" font-family="var(--font-sans)" font-size="12" fill="var(--text-muted)">Browser (code-server · Cockpit · Foxglove / Lichtblick)   |   SSH Client</text>
+
+            <text x="20" y="107" font-family="var(--font-sans)" font-size="11.5" font-weight="600" fill="var(--text-muted)">Classroom LAN</text>
+            <text x="20" y="122" font-family="var(--font-mono)" font-size="10.5" fill="var(--text-muted)" data-template="mDNS {{HOST}}">mDNS robot-01.local</text>
+
+            <line x1="215" y1="74" x2="215" y2="132" stroke="var(--text-muted)" stroke-width="1.5" marker-end="url(#arrow-down)" />
+            <line x1="350" y1="74" x2="350" y2="132" stroke="var(--text-muted)" stroke-width="1.5" marker-end="url(#arrow-down)" />
+            <line x1="490" y1="74" x2="490" y2="132" stroke="var(--text-muted)" stroke-width="1.5" marker-end="url(#arrow-down)" />
+            <line x1="625" y1="74" x2="625" y2="132" stroke="var(--text-muted)" stroke-width="1.5" marker-end="url(#arrow-down)" />
+
+            <rect x="172" y="92" width="86" height="22" rx="11" fill="var(--surface)" stroke="var(--primary)" stroke-width="1.3" />
+            <text x="215" y="107" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="var(--primary)">:8080 HTTP</text>
+
+            <rect x="307" y="92" width="86" height="22" rx="11" fill="var(--surface)" stroke="var(--purple)" stroke-width="1.3" />
+            <text x="350" y="107" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="var(--purple)">:8765 WS</text>
+
+            <rect x="444" y="92" width="92" height="22" rx="11" fill="var(--surface)" stroke="var(--green)" stroke-width="1.3" />
+            <text x="490" y="107" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="var(--green)">:9090 HTTPS</text>
+
+            <rect x="586" y="92" width="78" height="22" rx="11" fill="var(--surface)" stroke="var(--amber)" stroke-width="1.3" />
+            <text x="625" y="107" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="var(--amber)">:22 SSH</text>
+
+            <rect x="18" y="138" width="804" height="224" rx="12" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.8" />
+            <text x="36" y="162" font-family="var(--font-sans)" font-size="13.5" font-weight="700" fill="var(--text)">Raspberry Pi (aarch64) — Immutable Fedora 45 bootc Host</text>
+            <text x="804" y="162" text-anchor="end" font-family="var(--font-mono)" font-size="11" fill="var(--text-muted)" data-template="read-only /usr · ghcr.io/{{OWNER}}/robotics-pi-host:45">read-only /usr · ghcr.io/your-github-owner/robotics-pi-host:45</text>
+
+            <rect x="34" y="176" width="276" height="170" rx="8" fill="var(--surface)" stroke="var(--green)" stroke-width="1.5" />
+            <text x="50" y="199" font-family="var(--font-sans)" font-size="12.5" font-weight="700" fill="var(--green)">Host Infrastructure</text>
+            <text x="50" y="224" font-family="var(--font-sans)" font-size="11.5" fill="var(--text)">• Greenboot auto-rollback checks</text>
+            <text x="50" y="248" font-family="var(--font-sans)" font-size="11.5" fill="var(--text)">• Cockpit + cockpit-podman (:9090)</text>
+            <text x="50" y="272" font-family="var(--font-sans)" font-size="11.5" fill="var(--text)" data-template="• Avahi mDNS ({{HOST}})">• Avahi mDNS (robot-01.local)</text>
+            <text x="50" y="296" font-family="var(--font-sans)" font-size="11.5" fill="var(--text)">• firewalld + 99-robotics.rules (udev)</text>
+            <text x="50" y="320" font-family="var(--font-sans)" font-size="11.5" fill="var(--text)">• Auto-update timer masked in class</text>
+
+            <rect x="328" y="176" width="478" height="170" rx="8" fill="var(--surface)" stroke="var(--purple)" stroke-width="1.5" />
+            <text x="344" y="199" font-family="var(--font-sans)" font-size="12.5" font-weight="700" fill="var(--purple)">Rootless Podman Quadlet (robotics-dev.service)</text>
+            <text x="344" y="218" font-family="var(--font-mono)" font-size="10.8" fill="var(--text-muted)" data-template="Ubuntu + ROS 2 ({{ROS}}) · UserNS=keep-id · GroupAdd=keep-groups · DDS=LOCALHOST">Ubuntu + ROS 2 (lyrical) · UserNS=keep-id · GroupAdd=keep-groups · DDS=LOCALHOST</text>
+
+            <rect x="344" y="232" width="140" height="98" rx="7" fill="var(--primary-soft)" stroke="var(--primary)" stroke-width="1.2" />
+            <text x="414" y="256" text-anchor="middle" font-family="var(--font-sans)" font-size="12" font-weight="700" fill="var(--text)">code-server</text>
+            <text x="414" y="275" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" fill="var(--primary)">Port 8080</text>
+            <text x="414" y="296" text-anchor="middle" font-family="var(--font-sans)" font-size="10.8" fill="var(--text-muted)">VS Code IDE +</text>
+            <text x="414" y="312" text-anchor="middle" font-family="var(--font-sans)" font-size="10.8" fill="var(--text-muted)">Integrated Shell</text>
+
+            <rect x="497" y="232" width="140" height="98" rx="7" fill="var(--purple-soft)" stroke="var(--purple)" stroke-width="1.2" />
+            <text x="567" y="256" text-anchor="middle" font-family="var(--font-sans)" font-size="12" font-weight="700" fill="var(--text)">Foxglove Bridge</text>
+            <text x="567" y="275" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" fill="var(--purple)">Port 8765</text>
+            <text x="567" y="296" text-anchor="middle" font-family="var(--font-sans)" font-size="10.8" fill="var(--text-muted)">WebSocket Live</text>
+            <text x="567" y="312" text-anchor="middle" font-family="var(--font-sans)" font-size="10.8" fill="var(--text-muted)">Topics &amp; TF Tree</text>
+
+            <rect x="650" y="232" width="140" height="98" rx="7" fill="var(--surface-alt)" stroke="var(--border-strong)" stroke-width="1.2" />
+            <text x="720" y="256" text-anchor="middle" font-family="var(--font-sans)" font-size="12" font-weight="700" fill="var(--text)">ROS 2 Runtime</text>
+            <text x="720" y="275" text-anchor="middle" font-family="var(--font-mono)" font-size="10.5" fill="var(--text-muted)">CycloneDDS</text>
+            <text x="720" y="296" text-anchor="middle" font-family="var(--font-sans)" font-size="10.8" fill="var(--text-muted)">colcon · Python</text>
+            <text x="720" y="312" text-anchor="middle" font-family="var(--font-sans)" font-size="10.8" fill="var(--text-muted)">C++ · pyserial</text>
+
+            <line x1="220" y1="362" x2="220" y2="386" stroke="var(--text-muted)" stroke-width="1.5" marker-end="url(#arrow-down)" />
+            <line x1="615" y1="362" x2="615" y2="386" stroke="var(--text-muted)" stroke-width="1.5" marker-end="url(#arrow-down)" />
+
+            <rect x="18" y="392" width="390" height="58" rx="8" fill="var(--green-soft)" stroke="var(--green)" stroke-width="1.5" />
+            <text x="34" y="416" font-family="var(--font-sans)" font-size="12.5" font-weight="700" fill="var(--text)">Persistent Student Storage (Host /home)</text>
+            <text x="34" y="436" font-family="var(--font-mono)" font-size="10.8" fill="var(--text-muted)">/home/student/workspace  (:Z mount · preserved on reset-env)</text>
+
+            <rect x="424" y="392" width="398" height="58" rx="8" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="1.5" />
+            <text x="440" y="416" font-family="var(--font-sans)" font-size="12.5" font-weight="700" fill="var(--text)">Hardware Passthrough (Optional AddDevice)</text>
+            <text x="440" y="436" font-family="var(--font-mono)" font-size="10.8" fill="var(--text-muted)">/dev/ttyUSB* · /dev/ttyACM* · /dev/i2c-1 · /dev/gpiochip0</text>
+          </svg>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="sec-provisioning">
+        <h3 class="section-title" id="sec-provisioning">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          Initial Provisioning Workflow
+        </h3>
+
+        <div class="callout info">
+          <div class="callout-title">One-Time GHCR Step (Required After First CI Push)</div>
+          <p>Newly pushed GitHub Container Registry packages default to <strong>Private</strong>. Open GitHub &rarr; <strong>Packages</strong> &rarr; select both <code>robotics-pi-host</code> and <code>robotics-dev</code> &rarr; <strong>Package settings &rarr; Change visibility &rarr; Public</strong>. Once public, Pis pull anonymously with zero credentials stored on student SD cards.</p>
+        </div>
+
+        <div class="panel">
+          <ol class="step-list">
+            <li>
+              <strong>Flash the upstream Fedora IoT 45 <code>aarch64</code> raw image</strong> to an SD card (injecting hostname, admin SSH key, and optional classroom Wi-Fi profile). Run with <code>--dry-run</code> first to verify the target device:
+              <div class="code-wrap">
+                <button type="button" class="copy-float">Copy</button>
+                <pre><code data-template="./scripts/flash-pi.sh \
+  --image Fedora-IoT-raw-45.aarch64.raw.xz \
+  --device /dev/sdX \
+  --hostname {{HOSTNAME}} \
+  --ssh-key ~/.ssh/id_ed25519.pub \
+  --dry-run">./scripts/flash-pi.sh \
+  --image Fedora-IoT-raw-45.aarch64.raw.xz \
+  --device /dev/sdX \
+  --hostname robot-01 \
+  --ssh-key ~/.ssh/id_ed25519.pub \
+  --dry-run</code></pre>
+              </div>
+            </li>
+            <li>
+              <strong>Bootstrap and switch the pilot Pi</strong> onto your custom immutable GHCR host image, wait for Greenboot confirmation, and provision the <code>student</code> user + pre-pulled ROS 2 Quadlet:
+              <div class="code-wrap">
+                <button type="button" class="copy-float">Copy</button>
+                <pre><code data-template="./scripts/bootstrap-fleet.sh \
+  --hosts &quot;{{HOST}}&quot; \
+  --owner {{OWNER}}">./scripts/bootstrap-fleet.sh \
+  --hosts "robot-01.local" \
+  --owner your-github-owner</code></pre>
+              </div>
+            </li>
+            <li>
+              <strong>Validate the pilot board before scaling:</strong> confirm <code>code-server</code> (:8080), Foxglove (:8765), Cockpit (:9090), USB serial passthrough, and <code>reset-env</code> on <code data-template="{{HOST}}">robot-01.local</code>, then pass space-separated hostnames to <code>bootstrap-fleet.sh</code> for the rest of the fleet.
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="sec-updates">
+        <h3 class="section-title" id="sec-updates">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 2v6h-6"></path>
+            <path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path>
+            <path d="M3 22v-6h6"></path>
+            <path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path>
+          </svg>
+          Mid-Semester Fleet Updates
+        </h3>
+
+        <div class="two-col">
+          <div class="panel">
+            <h4 style="margin:0 0 0.45rem;">Updating Student Dev Tools (ROS 2 / Python)</h4>
+            <p style="margin:0 0 0.55rem; font-size:0.88rem; color:var(--text-muted);">Edit <code>dev/Containerfile</code>, push to <code>main</code>, and wait for the native <code>ubuntu-24.04-arm</code> GitHub Actions build to publish to GHCR. Then refresh student containers outside class hours:</p>
+            <div class="code-wrap" style="margin-bottom:0;">
+              <button type="button" class="copy-float">Copy</button>
+              <pre><code data-template="ssh student@{{HOST}} &quot;reset-env --pull&quot;">ssh student@robot-01.local "reset-env --pull"</code></pre>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h4 style="margin:0 0 0.45rem;">Updating the Immutable Fedora Host</h4>
+            <p style="margin:0 0 0.55rem; font-size:0.88rem; color:var(--text-muted);">Because <code>bootc-fetch-apply-updates.timer</code> is masked to prevent mid-class reboots, trigger host updates explicitly after pushing changes to <code>host/Containerfile</code>:</p>
+            <div class="code-wrap" style="margin-bottom:0;">
+              <button type="button" class="copy-float">Copy</button>
+              <pre><code data-template="ssh root@{{HOST}} &quot;bootc upgrade --apply&quot;">ssh root@robot-01.local "bootc upgrade --apply"</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="sec-rollback">
+        <h3 class="section-title" id="sec-rollback">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          Emergency Rollback &amp; Hardware Diagnostics
+        </h3>
+
+        <div class="panel">
+          <h4 style="margin:0 0 0.4rem;">Automatic &amp; Manual Host Rollback</h4>
+          <p style="margin:0 0 0.5rem; font-size:0.9rem;">On every boot, <strong>Greenboot</strong> runs <code>/etc/greenboot/check/required.d/10_robotics_host_check.sh</code> (verifying <code>cockpit.socket</code> and <code>avahi-daemon.service</code>). Look at the SSH login banner:</p>
+          <ul class="step-list">
+            <li><code>Boot Status is GREEN - Health Check SUCCESS</code> — Healthy deployment.</li>
+            <li><code>Boot Status is RED</code> — Health checks failed; after retry attempts exhaust, Greenboot automatically rolls back to the previous working <code>bootc</code> deployment.</li>
+          </ul>
+          <p style="margin:0.75rem 0 0.3rem; font-size:0.9rem;">To manually revert a Pi to its previous host OS deployment at any time:</p>
+          <div class="code-wrap">
+            <button type="button" class="copy-float">Copy</button>
+            <pre><code data-template="ssh root@{{HOST}} &quot;bootc status &amp;&amp; bootc rollback &amp;&amp; systemctl reboot&quot;">ssh root@robot-01.local "bootc status && bootc rollback && systemctl reboot"</code></pre>
+          </div>
+        </div>
+
+        <div class="callout danger">
+          <div class="callout-title">Raspberry Pi 5 Mainline Kernel Caveats</div>
+          <p>Fedora 45 follows the upstream mainline Linux kernel. USB microcontrollers, USB webcams, USB LiDARs, and standard I2C/SPI sensors work reliably across Pi 4 and Pi 5, but <strong>official Raspberry Pi CSI cameras and vendor audio HATs</strong> still have mainline driver limitations on the Pi 5. For Pi 5 labs requiring CSI cameras or audio HATs, verify device tree support on a pilot unit before fleet rollout.</p>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer>
+    <span>Offline Robotics Lab Manual · Zero external assets</span>
+    <span class="no-print">Tip: Share a direct bench link with <code data-template="?robot={{ID}}">?robot=01</code> · Ctrl+F searches both Student and Instructor views</span>
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const CONFIG = {
+        fleetPrefix: "robot-",
+        fleetCount: 20,
+        githubOwner: "your-github-owner",
+        rosDistro: "lyrical"
+      };
+
+      const STORAGE_ROBOT_KEY = "robotics_guide_robot_id";
+      const STORAGE_THEME_KEY = "robotics_guide_theme";
+
+      const selectEl = document.getElementById("robot-select");
+      const prevBtn = document.getElementById("robot-prev");
+      const nextBtn = document.getElementById("robot-next");
+      const prefixLabel = document.getElementById("prefix-label");
+      const tabStudent = document.getElementById("tab-student");
+      const tabInstructor = document.getElementById("tab-instructor");
+      const studentView = document.getElementById("student-view");
+      const instructorView = document.getElementById("instructor-view");
+      const printBtn = document.getElementById("print-btn");
+      const themeBtn = document.getElementById("theme-btn");
+      const themeIcon = document.getElementById("theme-icon");
+
+      function padId(n) {
+        const clamped = Math.max(1, Math.min(CONFIG.fleetCount, Number(n) || 1));
+        const width = Math.max(2, String(CONFIG.fleetCount).length);
+        return String(clamped).padStart(width, "0");
+      }
+
+      function safeStorageGet(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function safeStorageSet(key, value) {
+        try {
+          window.localStorage.setItem(key, value);
+        } catch (err) {
+          /* Ignore storage restrictions on file:// or private browsing */
+        }
+      }
+
+      function populateRobotOptions() {
+        prefixLabel.textContent = CONFIG.fleetPrefix;
+        const frag = document.createDocumentFragment();
+        for (let i = 1; i <= CONFIG.fleetCount; i += 1) {
+          const id = padId(i);
+          const opt = document.createElement("option");
+          opt.value = id;
+          opt.textContent = id;
+          frag.appendChild(opt);
+        }
+        selectEl.appendChild(frag);
+      }
+
+      function applyTemplate(str, id) {
+        const hostname = CONFIG.fleetPrefix + id;
+        const host = hostname + ".local";
+        return str
+          .replace(/\{\{ID\}\}/g, id)
+          .replace(/\{\{HOSTNAME\}\}/g, hostname)
+          .replace(/\{\{HOST\}\}/g, host)
+          .replace(/\{\{OWNER\}\}/g, CONFIG.githubOwner)
+          .replace(/\{\{ROS\}\}/g, CONFIG.rosDistro);
+      }
+
+      function updateRobot(rawId, syncUrl) {
+        const id = padId(rawId);
+        selectEl.value = id;
+        safeStorageSet(STORAGE_ROBOT_KEY, id);
+
+        document.querySelectorAll("[data-template]").forEach(function (el) {
+          el.textContent = applyTemplate(el.getAttribute("data-template"), id);
+        });
+
+        document.querySelectorAll("[data-href-template]").forEach(function (el) {
+          el.setAttribute("href", applyTemplate(el.getAttribute("data-href-template"), id));
+        });
+
+        if (syncUrl) {
+          try {
+            const url = new URL(window.location.href);
+            url.searchParams.set("robot", id);
+            window.history.replaceState(null, "", url.toString());
+          } catch (err) {
+            /* Ignore history.replaceState restrictions on certain file:// origins */
+          }
+        }
+      }
+
+      function getInitialRobotId() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const fromQuery = params.get("robot");
+          if (fromQuery) {
+            const digits = fromQuery.replace(/^\D+/, "");
+            return padId(parseInt(digits, 10));
+          }
+        } catch (err) {
+          /* Ignore URLSearchParams errors */
+        }
+        const fromStorage = safeStorageGet(STORAGE_ROBOT_KEY);
+        return fromStorage ? padId(parseInt(fromStorage, 10)) : "01";
+      }
+
+      function setActiveTab(viewName) {
+        const isStudent = viewName === "student";
+        tabStudent.setAttribute("aria-selected", String(isStudent));
+        tabInstructor.setAttribute("aria-selected", String(!isStudent));
+
+        if (isStudent) {
+          studentView.removeAttribute("hidden");
+          instructorView.setAttribute("hidden", "until-found");
+        } else {
+          instructorView.removeAttribute("hidden");
+          studentView.setAttribute("hidden", "until-found");
+        }
+      }
+
+      tabStudent.addEventListener("click", function () {
+        setActiveTab("student");
+      });
+
+      tabInstructor.addEventListener("click", function () {
+        setActiveTab("instructor");
+      });
+
+      studentView.addEventListener("beforematch", function () {
+        setActiveTab("student");
+      });
+
+      instructorView.addEventListener("beforematch", function () {
+        setActiveTab("instructor");
+      });
+
+      selectEl.addEventListener("change", function () {
+        updateRobot(selectEl.value, true);
+      });
+
+      prevBtn.addEventListener("click", function () {
+        const current = parseInt(selectEl.value, 10) || 1;
+        const next = current <= 1 ? CONFIG.fleetCount : current - 1;
+        updateRobot(next, true);
+      });
+
+      nextBtn.addEventListener("click", function () {
+        const current = parseInt(selectEl.value, 10) || 1;
+        const next = current >= CONFIG.fleetCount ? 1 : current + 1;
+        updateRobot(next, true);
+      });
+
+      function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(text);
+        }
+        return new Promise(function (resolve, reject) {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.top = "-9999px";
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            const ok = document.execCommand("copy");
+            document.body.removeChild(ta);
+            if (ok) {
+              resolve();
+            } else {
+              reject(new Error("execCommand copy failed"));
+            }
+          } catch (err) {
+            document.body.removeChild(ta);
+            reject(err);
+          }
+        });
+      }
+
+      function flashCopied(btn) {
+        const original = btn.dataset.origLabel || btn.textContent;
+        btn.dataset.origLabel = original;
+        btn.textContent = "Copied";
+        btn.classList.add("copied");
+        window.clearTimeout(btn._copyTimer);
+        btn._copyTimer = window.setTimeout(function () {
+          btn.textContent = original;
+          btn.classList.remove("copied");
+        }, 1600);
+      }
+
+      document.addEventListener("click", function (event) {
+        const btn = event.target.closest(".btn-copy, .copy-float");
+        if (!btn) {
+          return;
+        }
+        let text = "";
+        const targetSel = btn.getAttribute("data-copy-target");
+        if (targetSel) {
+          const targetEl = document.querySelector(targetSel);
+          if (targetEl) {
+            text = targetEl.textContent.trim();
+          }
+        } else {
+          const wrap = btn.closest(".code-wrap");
+          const codeEl = wrap ? wrap.querySelector("code") : null;
+          if (codeEl) {
+            text = codeEl.textContent.trim();
+          }
+        }
+        if (!text) {
+          return;
+        }
+        copyText(text).then(function () {
+          flashCopied(btn);
+        }).catch(function () {
+          btn.textContent = "Select & Copy";
+        });
+      });
+
+      function getEffectiveTheme() {
+        const stored = safeStorageGet(STORAGE_THEME_KEY);
+        if (stored === "dark" || stored === "light") {
+          return stored;
+        }
+        return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light";
+      }
+
+      function renderThemeIcon(theme) {
+        if (theme === "dark") {
+          themeIcon.innerHTML =
+            '<circle cx="12" cy="12" r="4"></circle>' +
+            '<path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>';
+        } else {
+          themeIcon.innerHTML =
+            '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+        }
+      }
+
+      function applyTheme(theme, persist) {
+        document.documentElement.setAttribute("data-theme", theme);
+        renderThemeIcon(theme);
+        if (persist) {
+          safeStorageSet(STORAGE_THEME_KEY, theme);
+        }
+      }
+
+      themeBtn.addEventListener("click", function () {
+        const next = getEffectiveTheme() === "dark" ? "light" : "dark";
+        applyTheme(next, true);
+      });
+
+      let closedBeforePrint = [];
+
+      window.addEventListener("beforeprint", function () {
+        closedBeforePrint = [];
+        studentView.querySelectorAll("details.faq").forEach(function (d) {
+          if (!d.open) {
+            closedBeforePrint.push(d);
+            d.open = true;
+          }
+        });
+      });
+
+      window.addEventListener("afterprint", function () {
+        closedBeforePrint.forEach(function (d) {
+          d.open = false;
+        });
+        closedBeforePrint = [];
+      });
+
+      printBtn.addEventListener("click", function () {
+        setActiveTab("student");
+        window.print();
+      });
+
+      populateRobotOptions();
+      const savedTheme = safeStorageGet(STORAGE_THEME_KEY);
+      if (savedTheme === "dark" || savedTheme === "light") {
+        applyTheme(savedTheme, false);
+      } else {
+        renderThemeIcon(getEffectiveTheme());
+      }
+      updateRobot(getInitialRobotId(), false);
+    })();
+  </script>
+</body>
+</html>

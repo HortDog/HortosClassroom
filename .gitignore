@@ -1,0 +1,18 @@
+# Local secrets and environment configuration
+.env
+*.nmconnection
+*.pem
+*.key
+id_ed25519
+id_rsa
+
+# Downloaded OS images
+*.raw
+*.raw.xz
+*.img
+*.img.xz
+
+# Editor / OS clutter
+.DS_Store
+Thumbs.db
+*.swp

@@ -1,0 +1,68 @@
+# Build from repository root:
+#   podman build --platform linux/arm64 -f host/Containerfile \
+#     --build-arg GITHUB_OWNER=<owner> -t ghcr.io/<owner>/robotics-pi-host:45 .
+FROM quay.io/fedora/fedora-bootc:45
+
+ARG GITHUB_OWNER=your-github-owner
+ARG ROS_DISTRO=lyrical
+ARG TIMEZONE=Australia/Brisbane
+ARG FLEET_PREFIX=robot-
+ARG FLEET_COUNT=20
+
+# Install Cockpit, mDNS, Greenboot health checks, firewalld, and hardware tools
+RUN dnf install -y \
+      cockpit-system \
+      cockpit-podman \
+      cockpit-networkmanager \
+      avahi \
+      nss-mdns \
+      greenboot \
+      greenboot-default-health-checks \
+      podman \
+      firewalld \
+      usbutils \
+      i2c-tools \
+      tmux \
+    && dnf clean all \
+    && rm -rf /var/cache/dnf /var/cache/libdnf5
+
+# Enable core host services and mask unattended reboots during class hours
+RUN systemctl enable \
+      cockpit.socket \
+      avahi-daemon.service \
+      firewalld.service \
+      greenboot-healthcheck.service \
+    && systemctl mask bootc-fetch-apply-updates.timer
+
+# Pre-configure firewall rules offline for Cockpit, mDNS, code-server, and Foxglove
+RUN firewall-offline-cmd \
+      --add-service=cockpit \
+      --add-service=mdns \
+      --add-port=8080/tcp \
+      --add-port=8765/tcp
+
+# Copy sysusers, udev rules, Greenboot check, helper scripts, and rootless Quadlet
+COPY --chmod=0644 host/files/usr/lib/sysusers.d/robotics-groups.conf /usr/lib/sysusers.d/robotics-groups.conf
+COPY --chmod=0644 host/files/etc/udev/rules.d/99-robotics.rules /etc/udev/rules.d/99-robotics.rules
+COPY --chmod=0755 host/files/etc/greenboot/check/required.d/10_robotics_host_check.sh /etc/greenboot/check/required.d/10_robotics_host_check.sh
+COPY --chmod=0755 host/files/usr/local/bin/provision-student /usr/local/bin/provision-student
+COPY --chmod=0755 host/files/usr/local/bin/reset-env /usr/local/bin/reset-env
+COPY --chmod=0644 host/files/usr/share/containers/systemd/users/robotics-dev.container /usr/share/containers/systemd/users/robotics-dev.container
+
+# Bake a version-matched offline copy of the HTML lab guide into the host image
+COPY --chmod=0644 docs/index.html /usr/share/doc/robotics-lab/index.html
+
+# Substitute build-time parameters into the Quadlet and local lab guide
+RUN OWNER_LOWER="$(printf '%s' "${GITHUB_OWNER}" | tr '[:upper:]' '[:lower:]')" \
+    && sed -i \
+      -e "s|__GITHUB_OWNER__|${OWNER_LOWER}|g" \
+      -e "s|__ROS_DISTRO__|${ROS_DISTRO}|g" \
+      -e "s|__TIMEZONE__|${TIMEZONE}|g" \
+      /usr/share/containers/systemd/users/robotics-dev.container \
+    && sed -i \
+      -e "s|fleetPrefix: \"robot-\"|fleetPrefix: \"${FLEET_PREFIX}\"|g" \
+      -e "s|fleetCount: 20|fleetCount: ${FLEET_COUNT}|g" \
+      -e "s|your-github-owner|${OWNER_LOWER}|g" \
+      -e "s|rosDistro: \"lyrical\"|rosDistro: \"${ROS_DISTRO}\"|g" \
+      /usr/share/doc/robotics-lab/index.html \
+    && ! grep -q "__[A-Z_]*__" /usr/share/containers/systemd/users/robotics-dev.container

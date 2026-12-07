@@ -1,0 +1,40 @@
+[Unit]
+Description=Student ROS 2, Foxglove Bridge, and code-server Environment
+After=network-online.target
+
+[Container]
+Image=ghcr.io/__GITHUB_OWNER__/robotics-dev:__ROS_DISTRO__-arm64
+ContainerName=robotics-dev
+
+# Map host student UID to container UID 1000 and inherit dialout/i2c/spi/gpio groups
+UserNS=keep-id:uid=1000,gid=1000
+GroupAdd=keep-groups
+
+# Host networking simplifies ROS 2 DDS discovery and exposes 8080 & 8765 directly
+Network=host
+
+# Required on SELinux-enforcing Fedora IoT for rootless hardware device access
+SecurityLabelDisable=true
+
+# Persist student code and VS Code settings on the Pi's /home
+Volume=%h/workspace:/home/student/workspace:Z
+Volume=%h/.local/share/code-server:/home/student/.local/share/code-server:Z
+
+# Optional hardware passthrough (leading '-' prevents startup failure if unplugged)
+AddDevice=-/dev/ttyUSB0:/dev/ttyUSB0
+AddDevice=-/dev/ttyACM0:/dev/ttyACM0
+AddDevice=-/dev/i2c-1:/dev/i2c-1
+AddDevice=-/dev/spidev0.0:/dev/spidev0.0
+AddDevice=-/dev/gpiochip0:/dev/gpiochip0
+
+# Prevent classroom robots on the same Wi-Fi from cross-talking over DDS
+Environment=TZ=__TIMEZONE__
+Environment=ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+Environment=RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+
+[Service]
+Restart=always
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target

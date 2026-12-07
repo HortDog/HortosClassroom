@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ "${EUID}" -eq 0 ]]; then
+  echo "ERROR: Run reset-env as your student user (do not use sudo)." >&2
+  exit 1
+fi
+
+PULL_IMAGE=false
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --pull)
+      PULL_IMAGE=true
+      shift
+      ;;
+    -h|--help)
+      echo "Usage: reset-env [--pull]"
+      echo "Recreates your robotics-dev container while preserving ~/workspace."
+      exit 0
+      ;;
+    *)
+      echo "Unknown option: $1" >&2
+      exit 1
+      ;;
+  esac
+done
+
+QUADLET_FILE="/usr/share/containers/systemd/users/robotics-dev.container"
+IMAGE_REF="$(awk -F= '/^Image=/{print $2; exit}' "${QUADLET_FILE}")"
+
+echo "[1/4] Stopping robotics-dev.service..."
+systemctl --user stop robotics-dev.service || true
+
+echo "[2/4] Removing stale robotics-dev container (~/workspace is untouched)..."
+podman rm -f robotics-dev >/dev/null 2>&1 || true
+
+if [[ "${PULL_IMAGE}" == "true" && -n "${IMAGE_REF}" ]]; then
+  echo "[3/4] Pulling latest image ${IMAGE_REF}..."
+  podman pull "${IMAGE_REF}"
+else
+  echo "[3/4] Keeping cached image (pass --pull to fetch updates)."
+fi
+
+echo "[4/4] Starting fresh robotics-dev.service..."
+systemctl --user daemon-reload
+systemctl --user start robotics-dev.service
+
+echo "Done! Your environment has been reset and ~/workspace was preserved."

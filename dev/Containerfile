@@ -1,0 +1,67 @@
+ARG ROS_DISTRO=lyrical
+FROM docker.io/library/ros:${ROS_DISTRO}-ros-base
+
+ARG ROS_DISTRO
+ENV DEBIAN_FRONTEND=noninteractive
+ENV ROS_DISTRO=${ROS_DISTRO}
+ENV ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+ENV RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+
+# Install Foxglove Bridge, CycloneDDS, colcon, and hardware CLI tools
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      curl \
+      git \
+      sudo \
+      vim \
+      nano \
+      usbutils \
+      i2c-tools \
+      python3-pip \
+      python3-serial \
+      python3-colcon-common-extensions \
+      "ros-${ROS_DISTRO}-foxglove-bridge" \
+      "ros-${ROS_DISTRO}-rmw-cyclonedds-cpp" \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install code-server (auto-detects arm64 and installs the official .deb)
+RUN curl -fsSL https://code-server.dev/install.sh | sh \
+    && rm -rf /root/.cache/code-server /var/lib/apt/lists/*
+
+# Reuse UID 1000 user (Ubuntu's built-in 'ubuntu' or existing UID 1000) so rootless Podman keep-id maps cleanly
+RUN EXISTING_USER="$(getent passwd 1000 | cut -d: -f1 || true)" \
+    && if [ -n "${EXISTING_USER}" ] && [ "${EXISTING_USER}" != "student" ]; then \
+         EXISTING_GROUP="$(id -gn "${EXISTING_USER}")" \
+         && usermod -l student -d /home/student -m -s /bin/bash "${EXISTING_USER}" \
+         && if [ "${EXISTING_GROUP}" != "student" ] && ! getent group student >/dev/null 2>&1; then \
+              groupmod -n student "${EXISTING_GROUP}"; \
+            fi; \
+       elif ! id -u student >/dev/null 2>&1; then \
+         useradd -m -u 1000 -s /bin/bash student; \
+       fi \
+    && echo "student ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/student \
+    && chmod 0440 /etc/sudoers.d/student \
+    && install -d -m 0755 -o student -g student \
+         /home/student/workspace \
+         /home/student/.local \
+         /home/student/.local/share \
+         /home/student/.local/share/code-server \
+         /opt/code-server/extensions
+
+# Auto-source ROS 2 and the student's colcon workspace in every shell
+RUN printf '%s\n' \
+      "source /opt/ros/${ROS_DISTRO}/setup.bash" \
+      '[ -f "$HOME/workspace/install/setup.bash" ] && source "$HOME/workspace/install/setup.bash"' \
+      >> /home/student/.bashrc \
+    && chown student:student /home/student/.bashrc
+
+USER student
+WORKDIR /home/student/workspace
+
+# Pre-install core VS Code extensions outside the host-mounted data directory so entrypoint can seed them
+RUN code-server --extensions-dir /opt/code-server/extensions --install-extension ms-python.python \
+    && code-server --extensions-dir /opt/code-server/extensions --install-extension ms-vscode.cpptools
+
+COPY --chown=student:student --chmod=0755 entrypoint.sh /usr/local/bin/entrypoint.sh
+
+EXPOSE 8080 8765
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
