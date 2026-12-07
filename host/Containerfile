@@ -36,11 +36,10 @@ RUN systemctl enable \
     && systemctl mask bootc-fetch-apply-updates.timer
 
 # Pre-configure firewall rules offline for Cockpit, mDNS, code-server, and Foxglove
-RUN firewall-offline-cmd \
-      --add-service=cockpit \
-      --add-service=mdns \
-      --add-port=8080/tcp \
-      --add-port=8765/tcp
+RUN firewall-offline-cmd --add-service=cockpit \
+    && firewall-offline-cmd --add-service=mdns \
+    && firewall-offline-cmd --add-port=8080/tcp \
+    && firewall-offline-cmd --add-port=8765/tcp
 
 # Copy sysusers, udev rules, Greenboot check, helper scripts, and rootless Quadlet
 COPY --chmod=0644 host/files/usr/lib/sysusers.d/robotics-groups.conf /usr/lib/sysusers.d/robotics-groups.conf
